@@ -56,6 +56,9 @@ export default function App() {
   const [standingsTab, setStandingsTab] = useState<'all' | 'East' | 'West'>('East');
   const [standingsSort, setStandingsSort] = useState<'pct' | 'wins' | 'ptsFor' | 'ptsAgainst'>('pct');
 
+  // Teams directory filter
+  const [teamsViewFilter, setTeamsViewFilter] = useState<'All' | 'East' | 'West'>('All');
+
   // Helper to format team banner styles safely
   const getBannerStyle = (banner: string | undefined): string => {
     if (!banner) return 'linear-gradient(to right, #111827, #1f2937)';
@@ -848,66 +851,204 @@ export default function App() {
           )}
 
           {/* =================================================================== */}
-          {/* 4. PUBLIC TEAMS VIEW */}
+          {/* 4. PUBLIC TEAMS VIEW — 2003-04 NBA SEASON DIRECTORY */}
           {/* =================================================================== */}
-          {activeTab === 'teams' && (
-            <div className="space-y-12 animate-fade-in-slow">
-              <div className="border-b border-gray-800 pb-4">
-                <h1 className="text-3xl font-display font-black tracking-tight text-white uppercase">LEAGUE FRANCHISES</h1>
-                <p className="text-xs text-gray-400 font-mono">Select a team directory below to explore active rosters, filtered news, and records.</p>
-              </div>
+          {activeTab === 'teams' && (() => {
+            const DIVISION_CONFIGS = [
+              {
+                name: 'Atlantic', conf: 'East',
+                color: '#1D428A', lightColor: '#93c5fd',
+                dividerClass: 'border-blue-700/40',
+                dotStyle: { backgroundColor: '#1D428A' }
+              },
+              {
+                name: 'Central', conf: 'East',
+                color: '#C8102E', lightColor: '#fca5a5',
+                dividerClass: 'border-red-700/40',
+                dotStyle: { backgroundColor: '#C8102E' }
+              },
+              {
+                name: 'Midwest', conf: 'West',
+                color: '#B8962E', lightColor: '#fcd34d',
+                dividerClass: 'border-amber-700/40',
+                dotStyle: { backgroundColor: '#B8962E' }
+              },
+              {
+                name: 'Pacific', conf: 'West',
+                color: '#552583', lightColor: '#c4b5fd',
+                dividerClass: 'border-purple-700/40',
+                dotStyle: { backgroundColor: '#552583' }
+              }
+            ];
 
-              {/* CONFERENCES CONTAINER */}
-              {['East', 'West'].map((conf) => (
-                <section key={conf} className="space-y-6">
-                  <div className="border-l-4 border-red-500 pl-3">
-                    <h2 className="text-2xl font-display font-black tracking-tight text-white uppercase">
-                      {conf}ERN CONFERENCE DIRECTORY
-                    </h2>
+            const filteredDivisions = teamsViewFilter === 'All'
+              ? DIVISION_CONFIGS
+              : DIVISION_CONFIGS.filter(d => d.conf === teamsViewFilter);
+
+            const eastCount = teams.filter(t => t.conference === 'East').length;
+            const westCount = teams.filter(t => t.conference === 'West').length;
+
+            return (
+              <div className="space-y-10 animate-fade-in-slow">
+
+                {/* SEASON HEADER */}
+                <div className="relative overflow-hidden rounded-3xl bg-gray-900 border border-gray-800">
+                  <div className="absolute inset-0 bg-gradient-to-br from-red-600/8 via-transparent to-blue-900/8 pointer-events-none"></div>
+                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-red-500/40 to-transparent"></div>
+                  <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 p-7 sm:p-8">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-1 text-[10px] font-mono font-black uppercase tracking-widest bg-red-600 text-white rounded-md shadow">
+                          2003–04 NBA SEASON
+                        </span>
+                        <span className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-widest bg-gray-800 border border-gray-700 text-amber-400 rounded-md">
+                          {teams.length} FRANCHISES
+                        </span>
+                        <span className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-widest bg-gray-800 border border-gray-700 text-gray-300 rounded-md">
+                          4 DIVISIONS
+                        </span>
+                      </div>
+                      <h1 className="text-3xl sm:text-4xl font-display font-black tracking-tight text-white uppercase leading-none">
+                        LEAGUE DIRECTORY
+                      </h1>
+                      <p className="text-xs text-gray-400 font-mono">
+                        Champions: <span className="text-amber-400 font-bold">Detroit Pistons</span>
+                        <span className="text-gray-600 mx-1.5">·</span>
+                        Finals MVP: <span className="text-gray-200 font-semibold">Chauncey Billups</span>
+                        <span className="text-gray-600 mx-1.5">·</span>
+                        <span className="text-gray-500">4–1 over Los Angeles Lakers</span>
+                      </p>
+                    </div>
+
+                    {/* CONFERENCE FILTER */}
+                    <div className="flex bg-gray-950 border border-gray-800 rounded-xl p-1 gap-1 flex-shrink-0">
+                      {([
+                        { id: 'All' as const, label: `ALL (${teams.length})` },
+                        { id: 'East' as const, label: `EAST (${eastCount})` },
+                        { id: 'West' as const, label: `WEST (${westCount})` }
+                      ]).map(tab => (
+                        <button
+                          key={tab.id}
+                          onClick={() => setTeamsViewFilter(tab.id)}
+                          className={`px-4 py-2 text-[10px] font-mono font-black rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                            teamsViewFilter === tab.id
+                              ? 'bg-red-600 text-white shadow-lg shadow-red-600/20'
+                              : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {teams
-                      .filter(t => t.conference === conf)
-                      .map((t) => (
-                        <div
-                          key={t.id}
-                          onClick={() => handleTeamClick(t.id)}
-                          className="bg-gray-900 border border-gray-850 hover:border-gray-750/80 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1 transform cursor-pointer transition duration-300 flex flex-col justify-between"
-                        >
-                          {/* GRADIENT PANEL BANNER */}
-                          <div
-                            className="h-16 flex items-end justify-between px-4 pb-2 relative"
-                            style={{ backgroundImage: getBannerStyle(t.banner) }}
-                          >
-                            <span className="absolute inset-0 bg-black/10"></span>
-                            <span className="font-mono text-[10px] font-black text-white/80 z-10 bg-black/30 px-1.5 py-0.5 rounded font-bold">
-                              {t.abbrev}
-                            </span>
-                            <span className="text-white font-mono text-xs font-black bg-black/30 px-2 py-0.5 rounded z-10 leading-none">
-                              {t.wins} - {t.losses}
-                            </span>
-                          </div>
+                  {/* LOGO STRIP — all teams mini preview */}
+                  <div className="border-t border-gray-800/60 px-7 py-3 flex flex-wrap gap-2 items-center">
+                    <span className="text-[9px] font-mono font-bold text-gray-600 uppercase tracking-widest mr-1">Active Franchises:</span>
+                    {teams.filter(t => teamsViewFilter === 'All' || t.conference === teamsViewFilter).map(t => (
+                      <button
+                        key={t.id}
+                        title={t.name}
+                        onClick={() => handleTeamClick(t.id)}
+                        className="w-7 h-7 flex items-center justify-center bg-gray-950 rounded-lg border border-gray-800 hover:border-gray-600 transition cursor-pointer flex-shrink-0"
+                      >
+                        {renderLogo(t.logo, "w-5 h-5 object-contain")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                          {/* CORE METADATA */}
-                          <div className="p-5 flex items-center gap-3">
-                            <span className="w-12 h-12 flex items-center justify-center bg-gray-950 border border-gray-850 rounded-lg shadow-md flex-shrink-0">
-                              {renderLogo(t.logo, "w-8 h-8 object-contain")}
+                {/* DIVISION SECTIONS */}
+                {filteredDivisions.map(divConfig => {
+                  const divTeams = teams.filter(t => t.division === divConfig.name);
+                  if (divTeams.length === 0) return null;
+                  return (
+                    <section key={divConfig.name} className="space-y-5">
+
+                      {/* Division Header */}
+                      <div className={`flex items-center gap-3 pb-4 border-b ${divConfig.dividerClass}`}>
+                        <div
+                          className="w-1 h-9 rounded-full flex-shrink-0"
+                          style={divConfig.dotStyle}
+                        ></div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-baseline gap-2 flex-wrap">
+                            <h2 className="text-xl font-display font-black tracking-tight text-white uppercase">
+                              {divConfig.name} DIVISION
+                            </h2>
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-gray-500">
+                              {divConfig.conf}ERN CONFERENCE · {divTeams.length} TEAMS
                             </span>
-                            <div>
-                              <h3 className="font-display font-extrabold text-sm text-gray-100 group-hover:text-amber-500 transition leading-tight">
-                                {t.name}
-                              </h3>
-                              <span className="text-[10px] text-gray-500 font-mono block uppercase mt-0.5">{t.division} Division</span>
-                            </div>
                           </div>
                         </div>
-                      ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )}
+                        {/* Division logo cluster */}
+                        <div className="hidden sm:flex items-center gap-1.5 flex-shrink-0">
+                          {divTeams.map(t => (
+                            <div
+                              key={t.id}
+                              title={t.name}
+                              className="w-7 h-7 flex items-center justify-center bg-gray-900 rounded-lg border border-gray-800 opacity-60 hover:opacity-100 transition"
+                            >
+                              {renderLogo(t.logo, "w-5 h-5 object-contain")}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Team Cards Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-3">
+                        {divTeams.map(t => (
+                          <div
+                            key={t.id}
+                            onClick={() => handleTeamClick(t.id)}
+                            className="group relative overflow-hidden rounded-xl bg-gray-900 border border-gray-850 hover:border-gray-700/80 cursor-pointer transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col"
+                          >
+                            {/* Colored top bar matching team banner */}
+                            <div
+                              className="h-1 w-full flex-shrink-0"
+                              style={{ backgroundImage: getBannerStyle(t.banner) }}
+                            ></div>
+
+                            {/* Logo */}
+                            <div className="flex-1 flex flex-col items-center pt-5 pb-3 px-2">
+                              <div className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center bg-gray-950 rounded-xl border border-gray-800 group-hover:border-gray-700 shadow-md mb-2.5 transition overflow-hidden">
+                                {renderLogo(t.logo, "w-11 h-11 sm:w-13 sm:h-13 object-contain")}
+                              </div>
+                              <div className="text-center space-y-1">
+                                <h3 className="font-display font-extrabold text-[11px] sm:text-xs text-gray-200 group-hover:text-white leading-tight transition line-clamp-2">
+                                  {t.name}
+                                </h3>
+                                <span
+                                  className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-black uppercase tracking-wide"
+                                  style={{ color: divConfig.lightColor, backgroundColor: `${divConfig.color}20` }}
+                                >
+                                  {t.abbrev}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* W-L Footer */}
+                            <div className="px-2 pb-2.5">
+                              <div className="bg-gray-950/70 rounded-lg px-2 py-1.5 flex items-center justify-between">
+                                <span className="font-mono text-[10px] font-black text-gray-200 leading-none">
+                                  {t.wins}<span className="text-gray-600 mx-0.5">-</span>{t.losses}
+                                </span>
+                                <span className={`text-[9px] font-mono font-bold uppercase leading-none ${
+                                  t.streak?.startsWith('W') ? 'text-emerald-400' : 'text-red-400'
+                                }`}>
+                                  {t.streak}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           {/* =================================================================== */}
           {/* 5. INDIVIDUAL TEAM PAGE VIEW */}
